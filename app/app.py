@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image
 from plotly.offline import get_plotlyjs
 import playground
+import organize
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / 'app' / 'static'
@@ -72,6 +73,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
+        if path.startswith('/api/organize/'):
+            organize.handle(self, 'GET', path)
+            return
         if path == '/api/playground/status':
             self.send_content(json.dumps(playground.status()).encode(), 'application/json')
         elif path == '/api/data':
@@ -92,7 +96,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_content(output.getvalue(), 'image/png')
         elif path == '/plotly.min.js':
             self.send_content(plotly_bundle(), 'text/javascript; charset=utf-8')
-        elif path in {'/', '/index.html', '/styles.css', '/app.js'}:
+        elif path in {'/', '/index.html', '/styles.css', '/app.js', '/organize.js', '/organize.css'}:
             name = 'index.html' if path == '/' else path[1:]
             kind = {'html': 'text/html', 'css': 'text/css', 'js': 'text/javascript'}[name.rsplit('.', 1)[-1]]
             self.send_content((STATIC / name).read_bytes(), kind + '; charset=utf-8')
@@ -100,6 +104,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
 
     def do_POST(self):
+        if urlparse(self.path).path.startswith('/api/organize/'):
+            organize.handle(self, 'POST', urlparse(self.path).path)
+            return
         if urlparse(self.path).path != '/api/playground/predict':
             self.send_error(404)
             return
