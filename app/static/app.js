@@ -170,7 +170,7 @@ function selectTab(name, focus = false) {
   }, { once: true });
 
   /* Update tab states */
-  for (const view of ['overview', 'playground']) {
+  for (const view of ['overview', 'playground', 'organize']) {
     const active = view === name;
     $(`${view}-tab`).classList.toggle('active', active);
     $(`${view}-tab`).setAttribute('aria-selected', String(active));
@@ -192,12 +192,14 @@ function selectTab(name, focus = false) {
 }
 
 /* Bind tab buttons */
-for (const view of ['overview', 'playground']) {
+for (const view of ['overview', 'playground', 'organize']) {
   $(`${view}-tab`).addEventListener('click', () => selectTab(view));
   $(`${view}-tab`).addEventListener('keydown', event => {
     if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
       event.preventDefault();
-      selectTab(event.key === 'Home' ? 'overview' : event.key === 'End' ? 'playground' : view === 'overview' ? 'playground' : 'overview', true);
+      const views = ['overview', 'playground', 'organize'];
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? views.length - 1 : (views.indexOf(view) + (event.key === 'ArrowRight' ? 1 : -1) + views.length) % views.length;
+      selectTab(views[next], true);
     }
   });
 }
