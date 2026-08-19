@@ -1,0 +1,590 @@
+% ==============================================================================
+% OVERLEAF COMPILATION & ASSET INSTRUCTIONS
+% ==============================================================================
+% Universal Engine Support: Works out-of-the-box with:
+% 1. pdfLaTeX (Default Overleaf compiler) - Uses mathptmx (Times New Roman serif)
+% 2. XeLaTeX / LuaLaTeX - Uses fontspec with Times New Roman / TeX Gyre Termes
+%
+% To use XeLaTeX in Overleaf (optional):
+% Click Menu (top-left) -> Compiler -> Select "XeLaTeX"
+%
+% REQUIRED COMPANION ASSETS FOR OVERLEAF:
+% The following file must be uploaded to the same directory as this .tex file:
+% 1. image-1.png
+%    - Sourced directly from repository root: d:/Unsupervised-Image-Organizer/image-1.png
+%    - Traced from: notebooks/02_dimnesionality_reduction.ipynb (Cell 10)
+%    - Referenced in: README.md (Line 129) as the PCA Explained Variance graph.
+%
+% Presentation Specifications:
+% - Aspect Ratio: 16:9 Landscape (Widescreen, 160mm x 90mm)
+% - Slide Count: Exactly 10 frames (1 slide per page, strictly 10 pages)
+% - No overlays (\pause), no allowframebreaks, no auto section frames.
+% ==============================================================================
+
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ------------------------------------------------------------------------------
+% Fonts and Typography (Universal Engine Compatibility: XeLaTeX, LuaLaTeX, and pdfLaTeX)
+% ------------------------------------------------------------------------------
+\usepackage{iftex}
+\usefonttheme{serif}
+
+\ifxetex
+  \usepackage{fontspec}
+  \IfFontExistsTF{Times New Roman}{%
+    \setmainfont{Times New Roman}%
+  }{%
+    \setmainfont{TeX Gyre Termes}%
+  }
+\else\ifluatex
+  \usepackage{fontspec}
+  \IfFontExistsTF{Times New Roman}{%
+    \setmainfont{Times New Roman}%
+  }{%
+    \setmainfont{TeX Gyre Termes}%
+  }
+\else
+  % pdfLaTeX fallback (Overleaf default compiler)
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{mathptmx} % Times New Roman serif font for pdfLaTeX
+\fi\fi
+
+% ------------------------------------------------------------------------------
+% Color Palette: Academic Navy & Muted Grays
+% ------------------------------------------------------------------------------
+\usepackage{xcolor}
+\definecolor{NavyDark}{HTML}{0F2D59}     % Primary accent
+\definecolor{NavyLight}{HTML}{1E4E8C}    % Secondary accent
+\definecolor{SlateDark}{HTML}{1E293B}    % Main body text
+\definecolor{SlateMuted}{HTML}{475569}   % Subtitles and captions
+\definecolor{BgCard}{HTML}{F8FAFC}       % Card background
+\definecolor{BorderCard}{HTML}{E2E8F0}   % Card border
+\definecolor{AlertRed}{HTML}{B91C1C}     % Outlier/error alert
+\definecolor{SuccessGreen}{HTML}{047857} % Success highlight
+\definecolor{WarnAmber}{HTML}{B45309}    % Review highlight
+
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=SlateDark}
+\setbeamercolor{frametitle}{fg=NavyDark,bg=white}
+\setbeamercolor{title}{fg=NavyDark}
+\setbeamercolor{subtitle}{fg=SlateMuted}
+\setbeamercolor{author}{fg=SlateDark}
+\setbeamercolor{institute}{fg=SlateMuted}
+\setbeamercolor{date}{fg=SlateMuted}
+
+% ------------------------------------------------------------------------------
+% Beamer Layout and Templates
+% ------------------------------------------------------------------------------
+\setbeamersize{text margin left=8mm, text margin right=8mm}
+\setbeamertemplate{navigation symbols}{}
+
+% Clean academic headline and footline
+\setbeamertemplate{frametitle}{%
+  \vspace*{3mm}%
+  {\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\textbf{\insertframetitle}}%
+  \par\vspace*{1mm}%
+  {\color{NavyLight}\rule{\textwidth}{0.6pt}}%
+  \vspace*{-2mm}%
+}
+
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=\textwidth,ht=3mm,dp=1.5mm,leftskip=8mm,rightskip=8mm]{footline}%
+      {\color{SlateMuted}\scriptsize The Unsupervised Image Organizer \hfill Technical Review \hfill Slide \insertframenumber{} of \inserttotalframenumber}%
+    \end{beamercolorbox}%
+  }%
+  \vskip1mm%
+}
+
+% ------------------------------------------------------------------------------
+% Required Packages
+% ------------------------------------------------------------------------------
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc, fit, backgrounds}
+
+% Custom styled card environment
+\newcommand{\card}[3]{%
+  \begin{tikzpicture}%
+    \node[draw=BorderCard, fill=BgCard, rounded corners=2pt, line width=0.5pt, inner sep=4pt, text width=#1] {%
+      {\small\textbf{\color{NavyDark}#2}}\par\vspace{1.5pt}%
+      {\footnotesize\color{SlateDark}#3}%
+    };%
+  \end{tikzpicture}%
+}
+
+\begin{document}
+
+% ==============================================================================
+% SLIDE 1: Title and Introduction
+% Repository Sources: README.md (lines 1-19); git log commit 25cb3d6; LICENSE
+% ==============================================================================
+\begin{frame}
+  \frametitle{The Unsupervised Image Organizer: Visualizing High-Dimensional Clusters}
+  
+  \vspace{1mm}
+  \begin{center}
+    {\large\color{NavyDark}\textbf{Automating Visual Structure Discovery from Unlabeled Image Collections}}
+    \par\vspace{1mm}
+    {\small\color{SlateMuted}Deep Feature Embeddings (MobileNetV2/CLIP), Dimensionality Reduction, and Interactive 3D Exploration}
+  \end{center}
+
+  \vspace{2mm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \card{0.96\textwidth}{Problem Statement \& Engineering Objective}{
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Core Challenge:} Unlabeled, unstructured image collections lack metadata, making manual sorting labor-intensive and error-prone.
+          \item \textbf{Implemented Solution:} Leverages transfer learning via deep convolutional embeddings and vision transformers to map pixel data into semantic manifolds, automatically partitioning images into coherent groups without human supervision.
+          \item \textbf{Interaction Paradigm:} Combines heavy offline manifold learning with a lightweight, browser-based 3D visualizer and an interactive folder organizer.
+        \end{itemize}
+      }
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+      \card{0.96\textwidth}{Repository Metadata \& Project Audit}{
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Project Title:} The Unsupervised Image Organizer (\texttt{README.md})
+          \item \textbf{Author:} Shreyas S (\texttt{shreyas.ys.809@gmail.com}) [\textit{git commit log}]
+          \item \textbf{Project Guide / Advisor:} \textbf{Not documented} in repository
+          \item \textbf{Academic Institution:} \textbf{Not documented} in repository
+          \item \textbf{Software Stack:} Python 3.11, TensorFlow/Keras, ONNX Runtime, Scikit-learn, Plotly.js, Vanilla HTML5/CSS3/JS
+          \item \textbf{License:} MIT License (\texttt{LICENSE})
+        \end{itemize}
+      }
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 2: What the Project Does: Ingestion, Analysis, and Outputs
+% Repository Sources: app/app.py; app/playground.py; app/organize.py; test_collections/
+% ==============================================================================
+\begin{frame}
+  \frametitle{Operational Capabilities: What the Application Ingests, Computes, and Delivers}
+  
+  \vspace{1mm}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \card{0.95\textwidth}{1. User Inputs (Supplied)}{
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Overview Mode:} Fixed set of 1,000 CIFAR-10 test images ($32\times32$ px).
+          \item \textbf{Playground Mode:} Single image upload (JPEG/PNG/WebP, $\le 10$\,MB, $\le 20$\,MP).
+          \item \textbf{Folder Mode:} Batch folder upload of up to 500 images ($\le 200$\,MB total).
+        \end{itemize}
+      }
+    \end{column}
+
+    \begin{column}{0.31\textwidth}
+      \card{0.95\textwidth}{2. Application Processing}{
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Embeddings:} MobileNetV2 (1280-D) or CLIP ViT-B/32 (512-D, ONNX CPU).
+          \item \textbf{Projection:} 50-D PCA noise filtering + 3D t-SNE coordinate reduction.
+          \item \textbf{Clustering:} Precomputed K-Means ($K=10$) or runtime dynamic HDBSCAN.
+        \end{itemize}
+      }
+    \end{column}
+
+    \begin{column}{0.31\textwidth}
+      \card{0.95\textwidth}{3. User Receives (Outputs)}{
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{3D Visualization:} Interactive Plotly scatter plot with color-coded clusters.
+          \item \textbf{Discovery Sheet:} Top-6 cosine nearest neighbors and cluster exemplars.
+          \item \textbf{Export Bundle:} Structured ZIP (\texttt{Cluster\_k/}, \texttt{Review/}) with audit \texttt{manifest.json}.
+        \end{itemize}
+      }
+    \end{column}
+  \end{columns}
+
+  \vspace{2.5mm}
+  \card{0.97\textwidth}{Concrete End-to-End Execution Example (\texttt{test\_collections/mixed\_images\_36})}{
+    \begin{itemize}\setlength{\itemsep}{1.5pt}
+      \item \textbf{Input:} 36 unsorted images (8 aircraft, 8 frogs, 8 horses, 8 ships, 4 outlier animals [cat, bird, car, dog]).
+      \item \textbf{Processing:} Aspect-padded $224\times224$ MobileNetV2 feature extraction $\to$ L2 normalization $\to$ HDBSCAN grouping.
+      \item \textbf{Delivered Output:} 3 discovered clusters grouping 21 images (81.0\% assigned accuracy) plus 15 images placed in \texttt{Review/} (quarantining 3 outliers and 12 low-support images). Downloaded as a clean ZIP folder tree.
+    \end{itemize}
+  }
+\end{frame}
+
+% ==============================================================================
+% SLIDE 3: Real-Life Use Cases: Operationalizing Unsupervised Vision
+% Repository Sources: app/organize.py; app/folder_grouping.py; README.md lines 23-32
+% ==============================================================================
+\begin{frame}
+  \frametitle{Real-Life Use Cases: Three Domain Applications Fitting Implemented Capabilities}
+  
+  \vspace{1mm}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \card{0.95\textwidth}{E-Commerce Catalog Ingestion}{
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Target User:} Digital catalog merchandising manager.
+          \item \textbf{Image Collection:} Batches of 100--500 raw vendor product photos lacking SKU metadata.
+          \item \textbf{Operational Impact:} Clusters visually similar apparel, footwear, and accessories. Corrupted images or non-standard props drop below $p<0.5$ and route to \texttt{Review/} before store upload.
+          \item \textbf{Status:} \textit{Possible application} (fits HDBSCAN + review quarantine; no production deployment).
+        \end{itemize}
+      }
+    \end{column}
+
+    \begin{column}{0.32\textwidth}
+      \card{0.95\textwidth}{Ecological Camera-Trap Auditing}{
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Target User:} Wildlife biologist / field conservation research team.
+          \item \textbf{Image Collection:} Motion-triggered outdoor captures containing animals and foliage blanks.
+          \item \textbf{Operational Impact:} Groups burst sightings of recurring species into thematic folders without labels. Wind-triggered empty frames fail peer consistency and isolate into \texttt{Review/}.
+          \item \textbf{Status:} \textit{Possible application} (validated by density-based clustering; no field deployment).
+        \end{itemize}
+      }
+    \end{column}
+
+    \begin{column}{0.32\textwidth}
+      \card{0.95\textwidth}{Archival Photo Digitization}{
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Target User:} Museum curator or family estate archivist.
+          \item \textbf{Image Collection:} Unindexed bulk scans from mixed physical albums (portraits, landscapes).
+          \item \textbf{Operational Impact:} Partitions hundreds of scans into thematic folders while preserving originals and recording provenance in \texttt{manifest.json}.
+          \item \textbf{Status:} \textit{Possible application}. \textbf{Documented Deployments:} Local HTTP/Docker server (port 8501) and legacy Streamlit demo.
+        \end{itemize}
+      }
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 4: Dataset Sources, Scale, and Image Resolutions
+% Repository Sources: notebooks/01_feature_extraction.ipynb; app/prepare_accuracy_data.py
+% ==============================================================================
+\begin{frame}
+  \frametitle{Dataset Sources, Image Resolutions, and Split Partitioning}
+  
+  \vspace{1mm}
+  \centering
+  \scriptsize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{0.98\textwidth}{lXcccX}
+    \toprule
+    \textbf{Collection Context} & \textbf{Dataset Source \& Citation} & \textbf{Total Images} & \textbf{Native Resolution} & \textbf{Model Input Res.} & \textbf{Role in Implementation} \\
+    \midrule
+    \textbf{CIFAR-10 Overview} & CIFAR-10 Test Set (Krizhevsky, 2009) & 1,000 samples & $32 \times 32$ RGB & $224 \times 224$ (bilinear) & Offline PCA, t-SNE, K-Means exploration \\
+    \textbf{Regression Benchmark} & Mixed CIFAR-10 (\texttt{mixed\_images\_36.zip}) & 36 images & $32 \times 32$ PNG & $224 \times 224$ (padded) & Baseline unit testing \& regression gating \\
+    \textbf{Caltech-101 Benchmark} & Official CaltechDATA \texttt{mzrjq-6wc02} & 768 unique & $\approx 300 \times 200$ px & $224 \times 224$ (pad/crop) & Encoder tuning \& independent holdout test \\
+    \textbf{User Folder Uploads} & Local User Filesystem (\texttt{app/organize.py}) & Up to 500 / batch & Arbitrary ($\le 20$\,MP) & $224 \times 224$ (aspect-pad) & Live runtime dynamic folder grouping \\
+    \bottomrule
+  \end{tabularx}
+
+  \vspace{2.5mm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \card{0.96\textwidth}{Neural Network Training Set vs. Sample Collection}{
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Training Size:} \textbf{0 images}. No neural networks were trained or fine-tuned. Feature backbones were frozen and used strictly for inference.
+          \item \textbf{Pretrained Backbones:} MobileNetV2 pretrained on ImageNet-1k (1.28M images); CLIP ViT-B/32 pretrained on WebImageText (400M pairs).
+          \item \textbf{Sample Count:} The 1,000 CIFAR-10 samples represent an unsupervised evaluation set, not a training set.
+        \end{itemize}
+      }
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+      \card{0.96\textwidth}{Evaluation Split Partitioning (\texttt{app/prepare\_accuracy\_data.py})}{
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Caltech-101 Splits:} 256 images for development, 256 images for balanced holdout, and 256 images for precision holdout (fresh subjects).
+          \item \textbf{Per-Collection Structure:} 8 visual categories $\times$ 15 images + 8 singleton outlier subjects expected in \texttt{Review/}.
+          \item \textbf{Integrity Rule:} Pixel-duplicate checking across suites ensures zero data leakage between development and holdout.
+        \end{itemize}
+      }
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 5: How the Model Was Built and Used
+% Repository Sources: notebooks/01, 02, 03; app/playground.py; app/folder_grouping.py
+% ==============================================================================
+\begin{frame}
+  \frametitle{System Implementation: Feature Extraction, Dimensionality Reduction, and Grouping}
+  
+  \vspace{1mm}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \card{0.95\textwidth}{1. Preprocessing \& Embedding}{
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{MobileNetV2:} Pretrained ImageNet weights; classification top removed (\texttt{pooling='avg'}); outputs 1280-D vector. Zero training (\texttt{trainable=False}).
+          \item \textbf{CLIP ViT-B/32:} Quantized ONNX model (89.1\,MB) on CPU; bicubic shortest-edge resize + center crop; outputs 512-D L2-normalized vector.
+          \item \textbf{Input Scaling:} Area resampling to $32\times32$ before $224\times224$ bilinear resize matches CIFAR-10 texture distribution (\texttt{playground.py}).
+        \end{itemize}
+      }
+    \end{column}
+
+    \begin{column}{0.32\textwidth}
+      \card{0.95\textwidth}{2. Dimensionality Reduction}{
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{PCA (Noise Compression):} 50 components, \texttt{random\_state=42}, randomized solver. Captures $\approx 90\%$ variance (Slide 8).
+          \item \textbf{PCA Rebuild:} Fitted once offline; reconstructed in \texttt{playground.py} with relative error $< 7.8 \times 10^{-7}$ and 100\% cluster preservation.
+          \item \textbf{t-SNE (Visualization):} 50-D $\to$ 3-D, \texttt{perplexity=30}, \texttt{init='pca'}. Strictly for Plotly display; never used for clustering.
+        \end{itemize}
+      }
+    \end{column}
+
+    \begin{column}{0.32\textwidth}
+      \card{0.95\textwidth}{3. Unsupervised Grouping}{
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{K-Means ($K=10$):} Fitted on 50-D PCA space. Forced structure; Silhouette score $= 0.0714$.
+          \item \textbf{DBSCAN ($\varepsilon=2.5$):} Complete breakdown in 50-D space; 1,000/1,000 points marked noise ($-1$).
+          \item \textbf{HDBSCAN (Folder Mode):} Fitted dynamically on uploaded batch. Metric: Euclidean on L2-normalized features. Size: $\max(2, \min(5, \lfloor\sqrt{N}\rfloor))$. $p<0.5 \to$ \texttt{Review/}.
+        \end{itemize}
+      }
+    \end{column}
+  \end{columns}
+
+  \vspace{2mm}
+  \card{0.97\textwidth}{Implementation Discrepancy Note}{
+    The \texttt{README.md} pipeline describes clustering via K-Means / DBSCAN, but DBSCAN fails completely on 50-D features (100\% outliers). In the production folder organizer (\texttt{app/organize.py}), the system adopts dynamic \textbf{HDBSCAN} with cosine-equivalent L2-normalized metric space and adaptive cluster sizing.
+  }
+\end{frame}
+
+% ==============================================================================
+% SLIDE 6: System Architecture
+% Repository Sources: app/app.py; app/static/; app/playground.py; app/organize.py
+% ==============================================================================
+\begin{frame}
+  \frametitle{System Architecture: Modular Web Interface, Inference Engines, and Artifacts}
+  
+  \vspace{1mm}
+  \centering
+  \begin{tikzpicture}[
+    scale=0.88, transform shape,
+    box/.style={draw=BorderCard, fill=BgCard, rounded corners=2pt, line width=0.5pt, align=center, inner sep=3pt, font=\scriptsize},
+    activebox/.style={draw=NavyLight, fill=white, rounded corners=2pt, line width=0.8pt, align=center, inner sep=3pt, font=\scriptsize},
+    arrow/.style={-{Stealth[scale=0.8]}, draw=NavyDark, line width=0.7pt},
+    lbl/.style={font=\tiny\color{SlateMuted}, fill=white, inner sep=1pt}
+  ]
+    % Columns definition
+    % Col 1: Presentation Layer
+    \node[activebox, text width=32mm] (ui1) at (0, 3.4) {\textbf{Overview 3D Viewer}\\ Plotly.js + Cluster Palettes\\ \texttt{app/static/app.js}};
+    \node[activebox, text width=32mm] (ui2) at (0, 1.7) {\textbf{Playground Upload UI}\\ Drag-and-Drop Image Query\\ \texttt{app/static/app.js}};
+    \node[activebox, text width=32mm] (ui3) at (0, 0.0) {\textbf{Organize Folders UI}\\ Batch Ingestion \& Manual Review\\ \texttt{app/static/organize.js}};
+    \node[draw=NavyDark, dashed, rounded corners=3pt, fit=(ui1) (ui2) (ui3), inner sep=3pt, label={[font=\tiny\bfseries\color{NavyDark}]above:1. Client Presentation Layer}] (layer1) {};
+
+    % Col 2: Server Gateway
+    \node[activebox, text width=26mm, minimum height=42mm] (srv) at (4.0, 1.7) {
+      \textbf{Application Server}\\ \texttt{app/app.py}\\[2pt]
+      \scriptsize\color{SlateDark}ThreadingHTTPServer\\[3pt]
+      \tiny\color{NavyLight}
+      \texttt{/api/data}\\
+      \texttt{/api/images/:id}\\
+      \texttt{/api/playground/predict}\\
+      \texttt{/api/organize/create}\\
+      \texttt{/api/organize/add}\\
+      \texttt{/api/organize/cluster}\\
+      \texttt{/api/organize/export}
+    };
+    \node[draw=NavyDark, dashed, rounded corners=3pt, fit=(srv), inner sep=3pt, label={[font=\tiny\bfseries\color{NavyDark}]above:2. REST Gateway}] (layer2) {};
+
+    % Col 3: Core Processing Modules
+    \node[activebox, text width=34mm] (eng1) at (8.2, 3.4) {\textbf{Playground Engine}\\ \texttt{playground.py}\\ Area Resample $\to$ MobileNetV2 $\to$ 50-D PCA $\to$ Nearest Centroid};
+    \node[activebox, text width=34mm] (eng2) at (8.2, 1.7) {\textbf{Batch Feature Extractor}\\ \texttt{folder\_embedding.py}\\ Aspect-pad $\to$ MobileNetV2 (1280-D) / CLIP (512-D) $\to$ L2-Norm};
+    \node[activebox, text width=34mm] (eng3) at (8.2, 0.0) {\textbf{Clustering \& Quarantine}\\ \texttt{folder\_grouping.py}\\ Dynamic HDBSCAN $\to$ Membership Filter ($p<0.5$) $\to$ kNN Check};
+    \node[draw=NavyDark, dashed, rounded corners=3pt, fit=(eng1) (eng2) (eng3), inner sep=3pt, label={[font=\tiny\bfseries\color{NavyDark}]above:3. Core Inference \& ML Engines}] (layer3) {};
+
+    % Col 4: Storage & Outputs
+    \node[box, text width=28mm] (art1) at (12.4, 3.4) {\textbf{Precomputed Data}\\1,000 CIFAR-10 Samples\\ \texttt{.npy} Arrays \& \texttt{viz\_data.csv}};
+    \node[box, text width=28mm] (art2) at (12.4, 1.7) {\textbf{Model Weights Store}\\ MobileNetV2 (\texttt{.weights.h5})\\ CLIP ViT-B/32 (\texttt{.onnx})\\ Rebuilt PCA (\texttt{projection.npz})};
+    \node[box, text width=28mm] (art3) at (12.4, 0.0) {\textbf{Session Scratch \& ZIP}\\ Temporary directories (\texttt{TTL=3600s})\\ Exported \texttt{Cluster\_k/} folders\\ Auditable \texttt{manifest.json}};
+    \node[draw=NavyDark, dashed, rounded corners=3pt, fit=(art1) (art2) (art3), inner sep=3pt, label={[font=\tiny\bfseries\color{NavyDark}]above:4. Storage \& Outputs}] (layer4) {};
+
+    % Connecting Arrows
+    \draw[arrow] (ui1.east) -- node[lbl, above] {GET} (srv.150);
+    \draw[arrow] (ui2.east) -- node[lbl, above] {POST file} (srv.180);
+    \draw[arrow] (ui3.east) -- node[lbl, above] {POST batch} (srv.210);
+
+    \draw[arrow] (srv.30) -- node[lbl, above] {query} (eng1.west);
+    \draw[arrow] (srv.0) -- node[lbl, above] {stream} (eng2.west);
+    \draw[arrow] (srv.330) -- node[lbl, above] {features} (eng3.west);
+
+    \draw[arrow] (eng1.east) -- (art1.west);
+    \draw[arrow] (eng2.east) -- (art2.west);
+    \draw[arrow] (eng3.east) -- (art3.west);
+  \end{tikzpicture}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 7: End-to-End Workflow
+% Repository Sources: app/organize.py lines 27-226; app/folder_grouping.py lines 28-90
+% ==============================================================================
+\begin{frame}
+  \frametitle{End-to-End Execution Flow: One Complete Folder Organization Run}
+  
+  \vspace{1mm}
+  \centering
+  \begin{tikzpicture}[
+    scale=0.86, transform shape,
+    stepbox/.style={draw=NavyDark, fill=white, rounded corners=2pt, line width=0.6pt, text width=24mm, align=center, inner sep=2.5pt, font=\scriptsize},
+    decision/.style={draw=AlertRed, fill=BgCard, rounded corners=2pt, line width=0.6pt, text width=23mm, align=center, inner sep=2.5pt, font=\scriptsize},
+    fallback/.style={draw=AlertRed, fill=white, dashed, rounded corners=2pt, line width=0.6pt, text width=22mm, align=center, inner sep=2.5pt, font=\tiny\color{AlertRed}},
+    arrow/.style={-{Stealth[scale=0.8]}, draw=NavyDark, line width=0.7pt},
+    darrow/.style={-{Stealth[scale=0.8]}, draw=AlertRed, dashed, line width=0.6pt},
+    lbl/.style={font=\tiny\color{SlateDark}, fill=white, inner sep=1pt}
+  ]
+    % Row 1: Ingestion & Feature Extraction (Left to Right)
+    \node[stepbox] (s1) at (0, 3.2) {\textbf{1. Folder Selection}\\ User picks folder\\($\le 500$ imgs, $\le 200$\,MB)};
+    \node[stepbox] (s2) at (3.2, 3.2) {\textbf{2. Session Allocation}\\ \texttt{create()}\\ Temp dir, TTL=3600s\\ Max 3 sessions};
+    \node[decision] (s3) at (6.4, 3.2) {\textbf{3. File Validation}\\ Format OK?\\$\le 10$\,MB \& $\le 20$\,MP?};
+    \node[fallback] (e3) at (6.4, 4.7) {\textbf{Error Alert}\\ Skip corrupt image; notify user in UI};
+    \node[stepbox] (s4) at (9.6, 3.2) {\textbf{4. Preprocessing}\\ EXIF transpose,\\ pad to $224 \times 224$};
+    \node[stepbox] (s5) at (12.8, 3.2) {\textbf{5. Inference}\\ MobileNetV2 / CLIP\\1280-D / 512-D L2-norm};
+
+    % Row 2: Clustering, Review, and Export (Right to Left)
+    \node[stepbox] (s6) at (12.8, 0.4) {\textbf{6. Collection Check}\\ Check size $N$;\\ Set dynamic min size};
+    \node[fallback] (e6) at (12.8, -1.1) {\textbf{Fallback ($N<3$)}\\ Send all images to \texttt{Review/}};
+    \node[stepbox] (s7) at (9.6, 0.4) {\textbf{7. Fit HDBSCAN}\\ Euclidean on L2 norm;\\$\text{min\_size} \in [2, 5]$};
+    \node[decision] (s8) at (6.4, 0.4) {\textbf{8. Quality Gating}\\ Prob $\ge 0.5$ \&\\ kNN consistency?};
+    \node[fallback] (e8) at (6.4, -1.1) {\textbf{Quarantine}\\ Route ambiguous image to \texttt{Review/}};
+    \node[stepbox] (s9) at (3.2, 0.4) {\textbf{9. Interactive Review}\\ Thumbnails grid in UI;\\ Manual adjustments};
+    \node[stepbox] (s10) at (0, 0.4) {\textbf{10. ZIP Export}\\ Build \texttt{Cluster\_k/} dirs\\ Audit \texttt{manifest.json}};
+
+    % Connecting Arrows Row 1
+    \draw[arrow] (s1) -- (s2);
+    \draw[arrow] (s2) -- (s3);
+    \draw[arrow] (s3) -- node[lbl, above] {Valid} (s4);
+    \draw[darrow] (s3) -- node[lbl, right] {Invalid} (e3);
+    \draw[arrow] (s4) -- (s5);
+
+    % Transition Row 1 to Row 2
+    \draw[arrow] (s5) -- (s6);
+
+    % Connecting Arrows Row 2
+    \draw[arrow] (s6) -- node[lbl, above] {$N \ge 3$} (s7);
+    \draw[darrow] (s6) -- node[lbl, right] {$N < 3$} (e6);
+    \draw[arrow] (s7) -- (s8);
+    \draw[arrow] (s8) -- node[lbl, above] {Pass} (s9);
+    \draw[darrow] (s8) -- node[lbl, right] {Fail} (e8);
+    \draw[arrow] (s9) -- (s10);
+  \end{tikzpicture}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 8: Original Graph from the README
+% Repository Sources: README.md line 129; notebooks/02_dimnesionality_reduction.ipynb (Cell 10)
+% Asset file: image-1.png (dimensions: 536x393 pixels)
+% ==============================================================================
+\begin{frame}
+  \frametitle{Original Graph from README: PCA Cumulative Explained Variance}
+  
+  \vspace{-1mm}
+  \card{0.97\textwidth}{Engineering Takeaway}{
+    The audience should notice that the cumulative explained variance reaches the 90\% threshold (indicated by the red dashed line) around 50 principal components, confirming that projecting 1,280-dimensional MobileNetV2 embeddings down to 50 dimensions retains the dominant global semantic variance while filtering out high-frequency noise prior to clustering and visualization.
+  }
+
+  \vspace{1.5mm}
+  \begin{center}
+    % Exact graph asset displayed in README.md (line 129: ![alt text](image-1.png))
+    \includegraphics[height=5.2cm, keepaspectratio]{image-1.png}
+  \end{center}
+
+  \vspace{-1.5mm}
+  \begin{center}
+    {\tiny\color{SlateMuted}Original Asset: \texttt{image-1.png} | Source Notebook: \texttt{notebooks/02\_dimnesionality\_reduction.ipynb} (Cell 10) | Preserves original axes, labels, and aspect ratio}
+  \end{center}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 9: Performance Evaluation
+% Repository Sources: test_collections/accuracy-summary.md; app/benchmark_organizer.py
+% ==============================================================================
+\begin{frame}
+  \frametitle{Performance Evaluation: Metric Prerequisites and Measured Benchmark Results}
+  
+  \vspace{1mm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \card{0.96\textwidth}{Unsupervised Evaluation Prerequisites}{
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Arbitrary Cluster IDs:} Unsupervised clusters cannot be directly scored as class predictions without bipartite ground-truth matching.
+          \item \textbf{ROC Inapplicability:} A ROC curve requires ground-truth binary labels and continuous monotonic ranking probabilities across $[0, 1]$. K-Means and HDBSCAN yield discrete partitions, making standard ROC/AUC curves \textbf{Not applicable}.
+          \item \textbf{Matching Protocol:} \texttt{benchmark\_organizer.py} uses the Hungarian algorithm (\texttt{scipy.optimize.linear\_sum\_assignment}) for 1-to-1 matching between clusters and categories.
+        \end{itemize}
+      }
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+      \card{0.96\textwidth}{CIFAR-10 Demonstration Clustering Metrics}{
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{K-Means ($K=10$):} Silhouette Score $= 0.0714$ in 50-D PCA space (\texttt{03\_clustering.ipynb}). Score $<0.2$ indicates weak natural cluster separation (forced partitioning).
+          \item \textbf{DBSCAN ($\varepsilon=2.5$):} 1,000 / 1,000 outliers ($100\%$ noise points) due to uniform spatial sparsity in 50-D PCA space.
+          \item \textbf{Cosine Verification:} MobileNetV2 embeddings verified with feature cosine check $= 1.0$ (\texttt{app/models/validation.json}).
+        \end{itemize}
+      }
+    \end{column}
+  \end{columns}
+
+  \vspace{2mm}
+  \centering
+  \scriptsize
+  \renewcommand{\arraystretch}{1.1}
+  \begin{tabularx}{0.98\textwidth}{lXXXXXX}
+    \toprule
+    \textbf{Evaluation Benchmark Suite} & \textbf{Configuration} & \textbf{Assigned Accuracy} & \textbf{Success Rate} & \textbf{Sensitivity / Recall} & \textbf{Specificity (Review)} & \textbf{Review Rate} \\
+    \midrule
+    \textbf{Caltech-101 Holdout ($N=256$)} & MobileNetV2 (Active) & \textbf{98.7\%} (232/235) & \textbf{95.7\%} (245/256) & \textbf{96.7\%} (232/240) & 81.3\% (13/16) & 8.2\% (21/256) \\
+    \textbf{Caltech-101 Holdout ($N=256$)} & CLIP ViT-B/32 (Rejected) & 99.5\% (199/200) & 84.0\% (215/256) & 82.9\% (199/240) & \textbf{100.0\%} (16/16) & 21.9\% (56/256) \\
+    \textbf{Mixed CIFAR-36 ($N=36$)} & MobileNetV2 Baseline & 81.0\% (17/21) & 55.6\% (20/36) & 53.1\% (17/32) & 75.0\% (3/4) & 41.7\% (15/36) \\
+    \bottomrule
+  \end{tabularx}
+  \par\vspace{1mm}
+  {\tiny\color{SlateMuted}\textbf{Note on Sensitivity \& Specificity:} Evaluated via 1-to-1 Hungarian mapping. Sensitivity $=$ Correctly grouped / True subject images. Specificity $=$ Correctly quarantined / True singleton outliers.}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 10: Conclusion and Limitations
+% Repository Sources: README.md lines 268-285; test_collections/accuracy-summary.md
+% ==============================================================================
+\begin{frame}
+  \frametitle{Conclusion: Demonstrated Achievements, Core Limitations, and Future Roadmap}
+  
+  \vspace{1mm}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \card{0.95\textwidth}{Demonstrated Achievements}{
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{End-to-End Delivery:} Functional pipeline bridging deep representations, density clustering, and an interactive 3D Web UI.
+          \item \textbf{Data Privacy \& Integrity:} Isolated per-session scratch spaces, non-destructive ZIP export, and audit manifests.
+          \item \textbf{Engineering Rigor:} Gated activation rejected CLIP candidate because higher precision dropped overall success (84\% vs 95.7\%).
+        \end{itemize}
+      }
+    \end{column}
+
+    \begin{column}{0.32\textwidth}
+      \card{0.95\textwidth}{Core System Limitations}{
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Low-Resolution Collapse:} Pretrained ImageNet CNNs struggle on $32\times32$ CIFAR-10 images (Silhouette 0.071, DBSCAN 100\% noise).
+          \item \textbf{Collection Sensitivity:} HDBSCAN requires density support; highly diverse batches without visual duplicates send many images to \texttt{Review/}.
+          \item \textbf{Center-Crop Bias:} CLIP preprocessing crops peripheral visual subjects at image margins.
+        \end{itemize}
+      }
+    \end{column}
+
+    \begin{column}{0.32\textwidth}
+      \card{0.95\textwidth}{Realistic Next Improvement}{
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Proposed Enhancement:} Integrate \textbf{DINOv2} (ViT-B/14) self-supervised features with semi-supervised active metric learning.
+          \item \textbf{Mechanism:} DINOv2 provides resolution-robust semantic patch tokens without supervised category bias.
+          \item \textbf{Active Feedback Loop:} User reassignments in the \texttt{Review/} UI dynamically generate Must-Link / Cannot-Link constraints to refine cluster margins.
+        \end{itemize}
+      }
+    \end{column}
+  \end{columns}
+
+  \vspace{2.5mm}
+  \card{0.97\textwidth}{Senior ML Engineer Summary}{
+    The Unsupervised Image Organizer successfully demonstrates that meaningful visual structure emerges from deep representations without labels. Its modular separation of heavy offline representation learning, dynamic density grouping, and human-in-the-loop quarantine establishes a sound architectural pattern for real-world uncurated image ingestion.
+  }
+\end{frame}
+
+\end{document}
