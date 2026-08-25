@@ -24,3 +24,6 @@ app/models/
 
 # Local installer used for verification
 .pip-tools/
+
+# Local accuracy datasets, feature caches and experiment reports
+test_collections/
