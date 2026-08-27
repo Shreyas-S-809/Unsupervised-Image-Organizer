@@ -1,47 +1,234 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark">
-<meta name="description" content="Explore the hidden structure of images with unsupervised clustering.">
-<title>Image Organizer — Explorer</title>
-<link rel="stylesheet" href="/styles.css"><script src="/plotly.min.js" defer></script><script src="/app.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Explore the hidden structure of images with unsupervised clustering.">
+  <title>Image Organizer — Explorer</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/plotly.min.js" defer></script>
+  <script src="/app.js" defer></script>
+  <link rel="stylesheet" href="/organize.css">
+  <script src="/organize.js" defer></script>
 </head>
+
 <body>
-<header class="topbar"><div class="brand"><span class="brand-icon" aria-hidden="true">◈</span> Image Organizer <span class="slash">/</span><span class="workspace">Workspace</span></div><span class="project-tag">Unsupervised learning</span></header>
-<nav class="tabs" aria-label="Workspace"><div class="tab-list" role="tablist" aria-label="Workspace views"><button id="overview-tab" class="active" role="tab" aria-selected="true" aria-controls="overview-panel">Overview</button><button id="playground-tab" role="tab" aria-selected="false" aria-controls="playground-panel" tabindex="-1">Playground</button></div><span class="dataset-label">CIFAR-10 dataset <span class="status-dot"></span></span></nav>
-<main>
-<div id="overview-panel" role="tabpanel" aria-labelledby="overview-tab">
-<section class="heading"><div><div class="eyebrow">IMAGE EXPLORER</div><h1>A little structure. A new perspective.</h1><p>Explore how your images connect. No labels required.</p></div><div class="live-pill"><span class="status-dot"></span> Precomputed embeddings</div></section>
-<section class="stats" aria-label="Dataset overview">
-<div><span class="stat-label">Total images <span>↗</span></span><strong id="image-count">—</strong><small>Images in this collection</small></div>
-<div><span class="stat-label">Clusters <span>◈</span></span><strong id="cluster-count">—</strong><small id="cluster-description">KMeans grouping</small></div>
-<div><span class="stat-label">Projection <span>⌘</span></span><strong>3D <span class="muted-value">/ t-SNE</span></strong><small>High-dimensional features, simplified</small></div>
-<div><span class="stat-label">Learning approach <span>◎</span></span><strong>Unsupervised</strong><small>Discovered without labels</small></div>
-</section>
-<section class="explorer">
-<div class="plot-panel"><div class="panel-header"><div><h2>Cluster space</h2><p>Similar images find their place together.</p></div><button id="reset-view" class="quiet-button" disabled>↺ &nbsp; Reset view</button></div><div class="plot-area"><div id="plot" aria-label="Interactive 3D image clusters"></div><div id="plot-status" role="status">Loading your collection…</div><div class="plot-badge">t-SNE <span>/</span> 3D PROJECTION</div></div><div class="plot-footer"><span>↔ &nbsp; Drag to rotate · Scroll to zoom · Click to inspect</span><span id="point-count">— points</span></div></div>
-<aside class="inspector"><div class="panel-header"><div><h2>Image inspector</h2><p>A closer look at the details.</p></div><span class="inspector-icon" aria-hidden="true">⌕</span></div><div class="inspector-body"><label for="image-id">Image ID <span id="id-range">—</span></label><div class="input-row"><button id="previous" aria-label="Previous image" disabled>−</button><input id="image-id" type="number" min="0" step="1" value="0" disabled><button id="next" aria-label="Next image" disabled>+</button></div><p id="input-error" class="input-error" role="status"></p><div class="image-stage"><img id="preview" alt="" hidden><span class="image-corner">SOURCE IMAGE</span></div><div class="image-metadata"><span id="image-name">Image —</span><span id="cluster-badge" class="cluster-badge">Cluster —</span></div><div class="divider"></div><section aria-labelledby="similar-title"><h2 id="similar-title">Similar images</h2><p class="discovery-note">Closest matches across the collection.</p><div id="similar-images" class="thumbnail-grid"></div><p class="discovery-note">Cosine similarity · not a confidence score</p></section><div class="divider"></div><label id="method-label">Clustering method</label><div class="segmented" role="group" aria-labelledby="method-label"><button data-method="kmeans_cluster" aria-pressed="true" disabled>KMeans</button><button data-method="dbscan_cluster" aria-pressed="false" disabled>DBSCAN</button></div><p class="method-note" id="method-note">Groups images into a fixed number of clusters based on similar features.</p><div class="insight"><span aria-hidden="true">✧</span><p>Shared shapes, textures, and objects bring images together — all without labels.</p></div></div></aside>
-</section>
-<section class="contact-section" aria-labelledby="contacts-title"><div class="panel-header"><div><h2 id="contacts-title">Inside the clusters</h2><p>Six images closest to each group’s center in PCA space. Select any image to inspect.</p></div></div><div id="contact-sheets" class="contact-grid"></div><p id="contact-note" class="contact-note" role="status"></p></section>
-<section class="pipeline" aria-label="Processing pipeline"><span class="eyebrow">BEHIND THE CLUSTERS</span><div><span>Raw images</span><b>→</b><span>CNN embeddings</span><b>→</b><span>PCA</span><b>→</b><span>t-SNE</span><b>→</b><span class="pipeline-end">Clustering <i>✓</i></span></div></section>
-</div>
-<section id="playground-panel" role="tabpanel" aria-labelledby="playground-tab" hidden>
-  <section class="heading"><div><div class="eyebrow">YOUR IMAGE. A NEW CONNECTION.</div><h1>Find where it fits.</h1><p>Drop in an image. Discover its closest cluster and visual neighbors.</p></div><div class="live-pill"><span class="status-dot"></span> MobileNetV2 · KMeans</div></section>
-  <div class="playground-layout">
-    <section class="upload-panel"><div class="panel-header"><div><h2>Your image</h2><p>A starting point for discovery.</p></div><button id="clear-upload" class="quiet-button" disabled>Clear</button></div>
-      <div class="upload-body"><label id="drop-zone" class="drop-zone" for="upload-file"><span class="upload-symbol" aria-hidden="true">↥</span><strong>Drop an image here</strong><span>or click to browse</span><small>JPEG, PNG or WebP · Up to 10 MB</small></label><input id="upload-file" class="file-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose an image">
-        <div id="upload-preview-wrap" hidden><div class="upload-preview"><img id="upload-preview" alt="Your selected image"></div><p id="upload-name" class="upload-name"></p></div>
-        <button id="analyze-upload" class="primary-button" disabled>Find my cluster <span aria-hidden="true">↗</span></button><p id="upload-status" class="upload-status" role="status" aria-live="polite">Choose an image to get started.</p>
-        <p class="discovery-note">Analyzed by this app’s server. Uploads are held in memory and are not added to the dataset.</p>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">◈</span> Image Organizer <span
+        class="slash">/</span><span class="workspace">Workspace</span></div><span class="project-tag">Unsupervised
+      learning</span>
+  </header>
+  <nav class="tabs" aria-label="Workspace">
+    <div class="tab-list" role="tablist" aria-label="Workspace views"><button id="overview-tab" class="active"
+        role="tab" aria-selected="true" aria-controls="overview-panel">Overview</button><button id="playground-tab"
+        role="tab" aria-selected="false" aria-controls="playground-panel" tabindex="-1">Playground</button><button
+        id="organize-tab" role="tab" aria-selected="false" aria-controls="organize-panel" tabindex="-1">Organize
+        Folders</button></div><span class="dataset-label">CIFAR-10 dataset <span class="status-dot"></span></span>
+  </nav>
+  <main>
+    <div id="overview-panel" role="tabpanel" aria-labelledby="overview-tab">
+      <section class="heading">
+        <div>
+          <div class="eyebrow">IMAGE EXPLORER</div>
+          <h1>A little structure. A new perspective.</h1>
+          <p>Explore how your images connect. No labels required.</p>
+        </div>
+        <div class="live-pill"><span class="status-dot"></span> Precomputed embeddings</div>
+      </section>
+      <section class="stats" aria-label="Dataset overview">
+        <div><span class="stat-label">Total images <span>↗</span></span><strong id="image-count">—</strong><small>Images
+            in this collection</small></div>
+        <div><span class="stat-label">Clusters <span>◈</span></span><strong id="cluster-count">—</strong><small
+            id="cluster-description">KMeans grouping</small></div>
+        <div><span class="stat-label">Projection <span>⌘</span></span><strong>3D <span class="muted-value">/
+              t-SNE</span></strong><small>High-dimensional features, simplified</small></div>
+        <div><span class="stat-label">Learning approach
+            <span>◎</span></span><strong>Unsupervised</strong><small>Discovered without labels</small></div>
+      </section>
+      <section class="explorer">
+        <div class="plot-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Cluster space</h2>
+              <p>Similar images find their place together.</p>
+            </div><button id="reset-view" class="quiet-button" disabled>↺ &nbsp; Reset view</button>
+          </div>
+          <div class="plot-area">
+            <div id="plot" aria-label="Interactive 3D image clusters"></div>
+            <div id="plot-status" role="status">Loading your collection…</div>
+            <div class="plot-badge">t-SNE <span>/</span> 3D PROJECTION</div>
+          </div>
+          <div class="plot-footer"><span>↔ &nbsp; Drag to rotate · Scroll to zoom · Click to inspect</span><span
+              id="point-count">— points</span></div>
+        </div>
+        <aside class="inspector">
+          <div class="panel-header">
+            <div>
+              <h2>Image inspector</h2>
+              <p>A closer look at the details.</p>
+            </div><span class="inspector-icon" aria-hidden="true">⌕</span>
+          </div>
+          <div class="inspector-body"><label for="image-id">Image ID <span id="id-range">—</span></label>
+            <div class="input-row"><button id="previous" aria-label="Previous image" disabled>−</button><input
+                id="image-id" type="number" min="0" step="1" value="0" disabled><button id="next"
+                aria-label="Next image" disabled>+</button></div>
+            <p id="input-error" class="input-error" role="status"></p>
+            <div class="image-stage"><img id="preview" alt="" hidden><span class="image-corner">SOURCE IMAGE</span>
+            </div>
+            <div class="image-metadata"><span id="image-name">Image —</span><span id="cluster-badge"
+                class="cluster-badge">Cluster —</span></div>
+            <div class="divider"></div>
+            <section aria-labelledby="similar-title">
+              <h2 id="similar-title">Similar images</h2>
+              <p class="discovery-note">Closest matches across the collection.</p>
+              <div id="similar-images" class="thumbnail-grid"></div>
+              <p class="discovery-note">Cosine similarity · not a confidence score</p>
+            </section>
+            <div class="divider"></div><label id="method-label">Clustering method</label>
+            <div class="segmented" role="group" aria-labelledby="method-label"><button data-method="kmeans_cluster"
+                aria-pressed="true" disabled>KMeans</button><button data-method="dbscan_cluster" aria-pressed="false"
+                disabled>DBSCAN</button></div>
+            <p class="method-note" id="method-note">Groups images into a fixed number of clusters based on similar
+              features.</p>
+            <div class="insight"><span aria-hidden="true">✧</span>
+              <p>Shared shapes, textures, and objects bring images together — all without labels.</p>
+            </div>
+          </div>
+        </aside>
+      </section>
+      <section class="contact-section" aria-labelledby="contacts-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="contacts-title">Inside the clusters</h2>
+            <p>Six images closest to each group’s center in PCA space. Select any image to inspect.</p>
+          </div>
+        </div>
+        <div id="contact-sheets" class="contact-grid"></div>
+        <p id="contact-note" class="contact-note" role="status"></p>
+      </section>
+      <section class="pipeline" aria-label="Processing pipeline"><span class="eyebrow">BEHIND THE CLUSTERS</span>
+        <div><span>Raw images</span><b>→</b><span>CNN
+            embeddings</span><b>→</b><span>PCA</span><b>→</b><span>t-SNE</span><b>→</b><span
+            class="pipeline-end">Clustering <i>✓</i></span></div>
+      </section>
+    </div>
+    <section id="playground-panel" role="tabpanel" aria-labelledby="playground-tab" hidden>
+      <section class="heading">
+        <div>
+          <div class="eyebrow">YOUR IMAGE. A NEW CONNECTION.</div>
+          <h1>Find where it fits.</h1>
+          <p>Drop in an image. Discover its closest cluster and visual neighbors.</p>
+        </div>
+        <div class="live-pill"><span class="status-dot"></span> MobileNetV2 · KMeans</div>
+      </section>
+      <div class="playground-layout">
+        <section class="upload-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Your image</h2>
+              <p>A starting point for discovery.</p>
+            </div><button id="clear-upload" class="quiet-button" disabled>Clear</button>
+          </div>
+          <div class="upload-body"><label id="drop-zone" class="drop-zone" for="upload-file"><span class="upload-symbol"
+                aria-hidden="true">↥</span><strong>Drop an image here</strong><span>or click to
+                browse</span><small>JPEG, PNG or WebP · Up to 10 MB</small></label><input id="upload-file"
+              class="file-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose an image">
+            <div id="upload-preview-wrap" hidden>
+              <div class="upload-preview"><img id="upload-preview" alt="Your selected image"></div>
+              <p id="upload-name" class="upload-name"></p>
+            </div>
+            <button id="analyze-upload" class="primary-button" disabled>Find my cluster <span
+                aria-hidden="true">↗</span></button>
+            <p id="upload-status" class="upload-status" role="status" aria-live="polite">Choose an image to get started.
+            </p>
+            <p class="discovery-note">Analyzed by this app’s server. Uploads are held in memory and are not added to the
+              dataset.</p>
+          </div>
+        </section>
+        <section class="upload-results">
+          <div class="panel-header">
+            <div>
+              <h2>The closest connection</h2>
+              <p>Visual similarity, discovered without labels.</p>
+            </div><span class="project-tag">KMeans</span>
+          </div>
+          <div id="upload-empty" class="upload-empty"><span aria-hidden="true">◈</span>
+            <h2>A place for your next image.</h2>
+            <p>Your cluster and six closest matches will appear here.</p>
+          </div>
+          <div id="upload-result" class="upload-result" hidden>
+            <div class="prediction-summary">
+              <div>
+                <div class="eyebrow">CLOSEST CLUSTER</div>
+                <h2 id="upload-cluster"></h2>
+              </div><span id="upload-cluster-size" class="project-tag"></span>
+            </div>
+            <p class="prediction-note">This is the nearest visual group, not an object label or a confidence score. Even
+              an unrelated image has a closest cluster.</p>
+            <div class="divider"></div>
+            <h2>Similar images</h2>
+            <p class="discovery-note">Six closest matches across the collection · cosine similarity</p>
+            <div id="upload-matches" class="upload-matches"></div>
+            <div class="divider"></div>
+            <h2>Inside this cluster</h2>
+            <p class="discovery-note">Representative images from the assigned group.</p>
+            <div id="upload-representatives" class="upload-matches"></div>
+          </div>
+        </section>
       </div>
+      <section class="pipeline"><span class="eyebrow">FROM UPLOAD TO CLUSTER</span>
+        <div><span>Your image</span><b>→</b><span>CNN features</span><b>→</b><span>PCA</span><b>→</b><span
+            class="pipeline-end">Nearest cluster <i>✓</i></span></div>
+      </section>
     </section>
-    <section class="upload-results"><div class="panel-header"><div><h2>The closest connection</h2><p>Visual similarity, discovered without labels.</p></div><span class="project-tag">KMeans</span></div>
-      <div id="upload-empty" class="upload-empty"><span aria-hidden="true">◈</span><h2>A place for your next image.</h2><p>Your cluster and six closest matches will appear here.</p></div>
-      <div id="upload-result" class="upload-result" hidden><div class="prediction-summary"><div><div class="eyebrow">CLOSEST CLUSTER</div><h2 id="upload-cluster"></h2></div><span id="upload-cluster-size" class="project-tag"></span></div><p class="prediction-note">This is the nearest visual group, not an object label or a confidence score. Even an unrelated image has a closest cluster.</p><div class="divider"></div><h2>Similar images</h2><p class="discovery-note">Six closest matches across the collection · cosine similarity</p><div id="upload-matches" class="upload-matches"></div><div class="divider"></div><h2>Inside this cluster</h2><p class="discovery-note">Representative images from the assigned group.</p><div id="upload-representatives" class="upload-matches"></div></div>
+    <section id="organize-panel" role="tabpanel" aria-labelledby="organize-tab" hidden>
+      <section class="heading">
+        <div>
+          <div class="eyebrow">A PLACE FOR EVERY IMAGE</div>
+          <h1>Your collection. Organized.</h1>
+          <p>We discover the groups. Images without a clear group go to Review.</p>
+        </div>
+      </section>
+      <section class="upload-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Choose your collection</h2>
+            <p>Images in nested folders are included.</p>
+          </div><button id="folder-clear" class="quiet-button" disabled>Clear collection</button>
+        </div>
+        <div class="upload-body">
+          <div class="folder-controls"><label class="folder-picker quiet-button" for="folder-input">Choose folder
+              ↗</label><input id="folder-input" class="file-input" type="file" webkitdirectory multiple
+              aria-label="Choose folder"><button id="folder-run" class="primary-button" disabled>Organize images
+              ↗</button></div>
+          <p id="folder-selection" class="discovery-note">JPEG, PNG and WebP · Up to 500 images / 200 MB total · 10 MB
+            per image</p><progress id="folder-progress" hidden max="1" value="0"></progress>
+          <p id="folder-status" class="upload-status" role="status" aria-live="polite">Select a folder to get started.
+          </p>
+          <details id="folder-errors" hidden>
+            <summary>Skipped files</summary>
+            <ul id="folder-error-list"></ul>
+          </details>
+          <p class="discovery-note">Originals stay untouched. Download a ZIP of organized copies after reviewing the
+            groups. Uploaded copies are temporary; use Clear collection to remove them.</p>
+        </div>
+      </section>
+      <section id="folder-results" class="contact-section" hidden>
+        <div class="panel-header">
+          <div>
+            <h2>Review your groups</h2>
+            <p id="folder-summary"></p>
+          </div><button id="folder-export" class="quiet-button">Download organized ZIP ↓</button>
+        </div>
+        <p class="folder-note">These groups describe visual similarity, not guaranteed object categories. Use each
+          image’s menu to change its group or place it in Review.</p>
+        <div id="folder-grid"></div>
+      </section>
     </section>
-  </div>
-  <section class="pipeline"><span class="eyebrow">FROM UPLOAD TO CLUSTER</span><div><span>Your image</span><b>→</b><span>CNN features</span><b>→</b><span>PCA</span><b>→</b><span class="pipeline-end">Nearest cluster <i>✓</i></span></div></section>
-</section>
-<footer><span><span class="footer-mark">◈</span> Image Organizer</span><span>Patterns, discovered.</span></footer>
-</main>
-</body></html>
+    <footer><span><span class="footer-mark">◈</span> Image Organizer</span><span>Patterns, discovered.</span></footer>
+  </main>
+</body>
+
+</html>
